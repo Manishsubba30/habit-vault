@@ -671,6 +671,28 @@ main.view{padding-block:28px 72px;gap:20px}
 .sync-pill.taken,.sync-pill.rekeyed{color:var(--danger)}
 .sync-pill.taken::before,.sync-pill.rekeyed::before{background:var(--danger)}
 .sync-card p{margin:0}
+.tr-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 20px;flex-wrap:wrap}
+.tr-title{font-size:34px;font-weight:800;letter-spacing:-.035em;line-height:1.05}
+.tr-head .fine{margin:6px 0 0}
+.tr-seg{padding:3px;border-radius:11px}
+.tr-seg button{padding:8px 22px;font-size:14px;border-radius:9px}
+.pb-go{display:flex;justify-content:space-between;align-items:center;gap:12px 18px;flex-wrap:wrap;border-color:var(--accent-line);background:var(--accent-soft)}
+.pb-go div{display:flex;flex-direction:column;gap:3px}
+.pb-go b{font-size:16px}
+.qa-card{display:flex;flex-direction:column;gap:10px;border-color:var(--accent-line)}
+.qa-card .card-head{margin-bottom:0}
+.pb-inl input[type=date]{width:auto;min-width:150px}
+.qa-in{font-family:var(--font)!important;font-size:16px!important;min-height:64px!important;resize:vertical}
+.qa-eg{font-family:var(--mono);font-size:12px;background:var(--sunk);padding:1px 6px;border-radius:5px;white-space:nowrap}
+.qa-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.qa-list li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,170px);gap:10px;align-items:center;padding:6px 8px;border-radius:9px;background:var(--sunk)}
+.qa-list li b{font-variant-numeric:tabular-nums}
+.qa-list .qa-d{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa-list select.input{padding:5px 8px;font-size:13px}
+.qa-list li.bad{display:block;color:var(--danger);background:var(--danger-soft);font-size:13px}
+.qa-go{margin-top:8px}
+@media (max-width:480px){.qa-list li{grid-template-columns:auto minmax(0,1fr)}.qa-list select.input{grid-column:1/-1}}
+.update-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--accent-soft);border-bottom:1px solid var(--accent-line);padding-block:10px;font-weight:600;font-size:14px}
 .lock .msg:empty{display:none}
 .linkbtn{border:0;background:none;padding:0;color:var(--accent-strong);font:inherit;font-weight:650;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .note-box{margin:0;font-size:13px;line-height:1.45;color:var(--ink);background:var(--accent-soft);border-radius:10px;padding:10px 12px}
@@ -723,7 +745,10 @@ async function deriveKey(pass, salt, iter){
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations: iter, hash:'SHA-256' }, base, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
 }
+// Bump when a release adds data that older versions should not edit blindly; they then ask to reload.
+const APP_VERSION = 2;
 async function seal(sess){
+  if (sess.data) sess.data.appv = Math.max(sess.data.appv || 0, APP_VERSION);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const pt = new TextEncoder().encode(JSON.stringify(sess.data));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv, additionalData: AAD }, sess.key, pt));
@@ -743,10 +768,11 @@ async function newSession(pass, data){
 function normalize(d){
   d = d && typeof d === 'object' ? d : {};
   const habits = (Array.isArray(d.habits) ? d.habits : []).map(h => {
-    const freq = h.freq || (h.goal ? 'month' : 'daily');
-    return { id: h.id, name: h.name, created: h.created || null, freq, target: freq === 'daily' ? 0 : Math.max(1, Math.min(freq === 'week' ? 7 : 31, h.target || h.goal || 1)) };
+    const freq = h.freq || (h.goal ? 'month' : 'daily'), { goal, ...rest } = h;
+    return { ...rest, id: h.id, name: h.name, created: h.created || null, freq, target: freq === 'daily' ? 0 : Math.max(1, Math.min(freq === 'week' ? 7 : 31, h.target || h.goal || 1)) };
   });
-  return { v:1, habits, checks: d.checks || {}, tasks: d.tasks || {}, pages: d.pages || {}, money: d.money || null, gym: d.gym || null, settings: Object.assign({ autoLock: 5 }, d.settings || {}) };
+  // Keep every field, including ones added by newer versions, so an older copy of the app never drops them.
+  return { ...d, v:1, habits, checks: d.checks || {}, tasks: d.tasks || {}, pages: d.pages || {}, money: d.money || null, gym: d.gym || null, settings: Object.assign({ autoLock: 5 }, d.settings || {}) };
 }
 
 /* ================= profiles: one encrypted vault per person on this device ================= */
@@ -1228,6 +1254,7 @@ async function doRestore(p){
 const NAV = [
   ['month', 'Month', '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'],
   ['week', 'Week', '<rect x="3.5" y="5" width="4.5" height="14" rx="1.5"/><rect x="9.75" y="5" width="4.5" height="14" rx="1.5"/><rect x="16" y="5" width="4.5" height="14" rx="1.5"/>'],
+  ['trackers', 'Trackers', '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>'],
   ['playbook', 'Playbook', '<path d="M12 3c.6 3.2 4.8 5 4.8 9.6A4.8 4.8 0 0 1 12 17.4a4.8 4.8 0 0 1-4.8-4.8c0-1.9.9-3.1 2.1-4 .1 1.7.9 2.8 2 3.2-.5-3 .2-5.6.7-8.8z"/><path d="M8 21h8"/>'],
   ['habits', 'Habits', '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>'],
   ['settings', 'Settings', '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>'],
@@ -1254,6 +1281,7 @@ function renderApp(){
         <span class="status" data-status><span class="dot"></span><span class="lbl"></span></span>
         <button class="btn icon" data-act="lock" aria-label="Lock">${LOCK_ICON}</button>
       </header>
+      ${(D().appv || 0) > APP_VERSION ? `<div class="update-bar wrap" role="status"><span>A newer version of Habit Vault is available.</span><button class="btn primary" data-act="reload-app">Reload</button></div>` : ''}
       <main class="view wrap" id="view"></main>
     </div>
   </div>`;
@@ -1265,10 +1293,12 @@ function renderView(){
   const gw = $('.grid-wrap'), prevScroll = gw && gw.dataset.ym === `${UI.y}-${UI.m}` ? gw.scrollLeft : null;
   if (UI.view === 'month') v.innerHTML = monthView();
   else if (UI.view === 'week') v.innerHTML = weekView();
+  else if (UI.view === 'trackers') v.innerHTML = trackersView();
   else if (UI.view === 'playbook') v.innerHTML = playbookView();
   else if (UI.view === 'habits') v.innerHTML = habitsView();
   else v.innerHTML = settingsView();
-  if (UI.view === 'playbook'){ drawMoney(); drawGym(); hydratePhotos(); }
+  if (UI.view === 'trackers'){ drawMoney(); drawGym(); hydratePhotos(); }
+  if (UI.view === 'playbook') hydratePhotos();
   if (UI.view === 'month'){ drawChart(); if (UI.rp) drawReportPreview(); const w = $('.grid-wrap'); if (prevScroll != null && w) w.scrollLeft = prevScroll; else scrollToToday(); }
 }
 function scrollToToday(){
@@ -1799,8 +1829,9 @@ function playbookView(){
     <figcaption>${q[1] ? esc(q[1]) : ''}${quotes.length > 1 ? ` <button class="btn ghost" data-act="pb-q">Next quote (${qi + 1}/${quotes.length})</button>` : ''}</figcaption>
   </figure>` : ''}
 
-  ${L.key === 'money' ? moneySection(h) : ''}
-  ${isGymHabit(h) ? gymSection(h) : ''}
+  ${L.key === 'money' || isGymHabit(h) ? (() => { const isM = L.key === 'money'; return `<section class="pb-go card">
+    <div><b>${isM ? 'Log today\u2019s spending' : 'Log today\u2019s workout'}</b><span class="fine">${isM ? 'Quick add, daily expenses, income, your split and spending charts' : 'Sets and weights, personal records, body weight and progress photos'} are in Trackers.</span></div>
+    <button class="btn primary" data-act="go-tracker" data-t="${isM ? 'money' : 'gym'}">Open ${isM ? 'money' : 'gym'} tracker</button></section>`; })() : ''}
 
   <section class="pb-cards">
     ${UI.pbEdit ? '' : `<article class="pb-card"><div class="pb-k">Why it matters</div><ul>${(L.why || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${L.note ? `<p class="pb-note">${esc(L.note)}</p>` : ''}</article>
@@ -1880,6 +1911,13 @@ function moneySection(h){
       <button class="btn" data-act="mn-nospend">Nothing spent today ✓</button>
     </div>
 
+    <article class="card qa-card">
+      <div class="card-head"><h3>Quick add</h3><label class="pb-inl">Date <input class="input" id="qa-date" type="date" value="${defDate}" aria-label="Date for quick add"></label></div>
+      <textarea class="input qa-in" id="qa-text" rows="2" placeholder="250 swiggy, 40 chai, 120 auto, 899 jio" aria-label="Quick add expenses">${esc(UI.qaText || '')}</textarea>
+      <p class="fine">Type everything you spent, separated by commas or new lines. Categories fill in automatically.</p>
+      <div id="qa-prev">${quickPreview()}</div>
+    </article>
+
     <div class="mn-kpis">
       <div class="mn-kpi"><span>Earned</span><b>${fmtM(mm.earned)}</b></div>
       <div class="mn-kpi"><span>Spent</span><b>${fmtM(mm.spent)}</b><em>${mm.earned ? Math.round(mm.spent / mm.earned * 100) + '% of income' : ''}</em></div>
@@ -1890,7 +1928,7 @@ function moneySection(h){
 
     <div class="mn-grid">
       <article class="card mn-add">
-        <h3>Add an expense</h3>
+        <h3>Add one expense</h3>
         <form class="mn-form" data-form="mn-exp">
           <input class="input num mn-amt" id="mx-amt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="${M.currency} 0" aria-label="Amount" required>
           <select class="input" id="mx-cat" aria-label="Category">${catOpts}</select>
@@ -1898,7 +1936,7 @@ function moneySection(h){
           <input class="input" id="mx-date" type="date" value="${defDate}" aria-label="Date">
           <button class="btn primary">Add expense</button>
         </form>
-        <p class="fine">Adding an expense ticks “${esc(h.name)}” for that day.</p>
+        <p class="fine">${h ? `Adding expenses ticks \u201c${esc(h.name)}\u201d for that day.` : 'Tip: add a habit called Budget tracking and logging expenses will tick it for you.'}</p>
         <h3 style="margin-top:14px">Add income</h3>
         <form class="mn-form" data-form="mn-inc">
           <input class="input num mn-amt" id="mi-amt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="${M.currency} 0" aria-label="Amount" required>
@@ -2176,7 +2214,7 @@ function gymSection(h){
           <input class="input" id="gy-d" type="date" value="${UI.gyDate || tk}" aria-label="Date" data-gy="date">
           <button class="btn primary">Add set</button>
         </form>
-        <p class="fine">Bodyweight moves: leave weight at 0. Logging ticks “${esc(h.name)}” for that day.</p>
+        <p class="fine">Bodyweight moves: leave weight at 0. ${h ? `Logging ticks \u201c${esc(h.name)}\u201d for that day.` : 'Add a habit called Gym and logging will tick it for you.'}</p>
         <div class="gy-today">
           <div class="mn-day-h"><span>${(UI.gyDate || tk) === tk ? 'Today' : dLabel(UI.gyDate)}</span><b>${todays.length ? fmtW(todays.reduce((a, s) => a + s.w * s.reps * s.sets, 0)) + ' volume' : ''}</b></div>
           ${groupedToday.length ? `<ul class="gy-sess">${groupedToday.map(g => `<li><b>${esc(g.ex)}</b><span class="gy-sets">${g.sets.map(s => `<span class="gy-set">${s.w ? fmtW(s.w, false) + '×' : ''}${s.reps}${s.sets > 1 ? ` <em>×${s.sets}</em>` : ''}<button class="x" data-act="gy-del" data-id="${s.id}" aria-label="Delete set">×</button></span>`).join('')}</span></li>`).join('')}</ul>` : `<div class="empty">No sets logged for this day yet.</div>`}
@@ -2300,7 +2338,7 @@ function drawGym(){
 /* ---- gym actions ---- */
 function tickHabit(h, k){ if (h && k <= todayKey() && !checked(h.id, k)) toggleCheck(h.id, k); }
 function gymSubmit(kind){
-  const G = gym(), h = D().habits.find(x => x.id === UI.pb);
+  const G = gym(), h = D().habits.find(isGymHabit);
   if (kind === 'gy-set'){
     const ex = $('#gy-ex').value.trim().slice(0, 40), w = Math.max(0, parseFloat($('#gy-w').value) || 0), reps = parseInt($('#gy-r').value, 10), sets = Math.max(1, Math.min(20, parseInt($('#gy-s').value, 10) || 1));
     const date = /^\d{4}-\d{2}-\d{2}$/.test($('#gy-d').value) ? $('#gy-d').value : todayKey();
@@ -2496,6 +2534,98 @@ function reportChange(el){
   drawReportPreview(); return true;
 }
 
+/* ================= trackers tab: daily logging for money and gym ================= */
+function trackersView(){
+  const t = UI.tr || 'money', mh = D().habits.find(isMoneyHabit), gh = D().habits.find(isGymHabit);
+  return `<section class="tr-head">
+    <div><h1 class="tr-title">Trackers</h1><p class="fine">Log what you spend and how you train. The reasons and motivation live in the Playbook.</p></div>
+    <div class="seg tr-seg" role="tablist" aria-label="Tracker">
+      <button role="tab" aria-selected="${t === 'money'}" class="${t === 'money' ? 'on' : ''}" data-act="tr-tab" data-t="money">Money</button>
+      <button role="tab" aria-selected="${t === 'gym'}" class="${t === 'gym' ? 'on' : ''}" data-act="tr-tab" data-t="gym">Gym</button>
+    </div>
+  </section>
+  ${t === 'money' ? moneySection(mh) : gymSection(gh)}`;
+}
+
+/* ---- quick add: "250 swiggy, 40 chai, 120 auto" ---- */
+const QA_RULES = [
+  ['Eating out', 'swiggy zomato eatsure restaurant cafe coffee chai tea lunch dinner breakfast snack snacks food meal dominos pizza kfc mcdonalds mcd burger biryani momo momos maggi juice canteen mess dhaba bakery cake icecream starbucks'],
+  ['Groceries', 'blinkit zepto bigbasket instamart dunzo grocery groceries vegetables veggies sabzi milk curd eggs fruits fruit dmart kirana jiomart ration atta rice dal'],
+  ['Transport', 'uber ola rapido auto rickshaw cab taxi metro bus train irctc petrol diesel fuel cng parking toll fastag bike'],
+  ['Bills & recharge', 'jio airtel vi vodafone bsnl recharge electricity electric wifi broadband internet bill bills gas lpg cylinder water dth tatasky'],
+  ['Shopping', 'amazon flipkart myntra ajio meesho nykaa clothes shirt jeans shoes shopping mall gift'],
+  ['Health', 'pharmacy medicine medicines meds doctor hospital clinic apollo medplus 1mg pharmeasy netmeds lab test dentist'],
+  ['Subscriptions', 'netflix spotify prime hotstar jiocinema youtube icloud subscription chatgpt claude'],
+  ['Entertainment', 'movie movies cinema pvr inox bookmyshow concert game games party'],
+  ['Travel', 'flight flights hotel goibibo makemytrip oyo airbnb trip holiday'],
+  ['Rent / EMI', 'rent emi loan'],
+  ['Family', 'home mom mummy dad papa family parents'],
+  ['Savings / SIP', 'sip mutual mf fd rd ppf stocks zerodha groww savings'],
+];
+const qaWords = d => d.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+function qaCategorize(desc){
+  const M = money(), w = qaWords(desc), rules = M.rules || {}, has = id => M.cats.some(c => c.id === id);
+  for (const x of w) if (rules[x] && has(rules[x])) return rules[x];
+  for (const [name, words] of QA_RULES){
+    const list = words.split(' ');
+    if (w.some(x => list.includes(x))){ const c = M.cats.find(c => c.name.toLowerCase() === name.toLowerCase()); if (c) return c.id; }
+  }
+  for (const c of M.cats){ const n = c.name.toLowerCase(); if (w.some(x => x.length > 2 && n.includes(x))) return c.id; }
+  return (M.cats.find(c => c.name === 'Other') || M.cats.find(c => c.bucket === 'wants') || M.cats[0]).id;
+}
+function parseQuick(text){
+  const items = (text || '').split(/\n|;|(?<!\d),|,(?!\d{3}(?!\d))/).map(s => s.trim()).filter(Boolean);
+  return items.map(raw => {
+    const clean = raw.replace(/(₹|\brs\.?|\binr\b)\s*/ig, ' ');
+    const nums = [...clean.matchAll(/(\d[\d,]*(?:\.\d+)?)(k(?![a-z]))?/ig)];
+    if (!nums.length) return { raw, ok: false };
+    let best = nums[0], bv = -1;
+    for (const n of nums){ const v = parseFloat(n[1].replace(/,/g, '')) * (n[2] ? 1000 : 1); if (v > bv){ bv = v; best = n; } }
+    const amt = Math.round(bv * 100) / 100;
+    if (!(amt > 0)) return { raw, ok: false };
+    const desc = (clean.slice(0, best.index) + ' ' + clean.slice(best.index + best[0].length)).replace(/\s+/g, ' ').trim();
+    return { raw, ok: true, amt, desc, cat: qaCategorize(desc) };
+  });
+}
+function quickPreview(){
+  const L = UI.qa || []; if (!L.length) return '';
+  const M = money(), ok = L.filter(x => x.ok), tot = ok.reduce((a, x) => a + x.amt, 0);
+  const opts = id => ['needs', 'wants', 'savings'].map(b => `<optgroup label="${BUCKETS[b]}">${M.cats.filter(c => c.bucket === b).map(c => `<option value="${c.id}" ${c.id === id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>`).join('');
+  return `<ul class="qa-list">${L.map((x, i) => x.ok
+      ? `<li><b class="num">${fmtM(x.amt)}</b><span class="qa-d">${esc(x.desc || 'No description')}</span><select class="input" data-qa-cat="${i}" aria-label="Category for ${esc(x.desc || 'this expense')}">${opts(x.cat)}</select></li>`
+      : `<li class="bad">No amount found in \u201c${esc(x.raw)}\u201d</li>`).join('')}</ul>
+    ${ok.length ? `<div class="row qa-go"><button class="btn primary" type="button" data-act="mn-qadd">Add ${plural(ok.length, 'expense')} \u00b7 ${fmtM(tot)}</button><span class="fine">Change a category and it\u2019s remembered next time.</span></div>` : ''}`;
+}
+function quickAdd(){
+  const M = money(), L = (UI.qa || []).filter(x => x.ok); if (!L.length) return;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test($('#qa-date')?.value || '') ? $('#qa-date').value : todayKey();
+  M.rules = M.rules || {};
+  for (const x of L){
+    const note = x.desc ? x.desc[0].toUpperCase() + x.desc.slice(1) : '';
+    M.expenses.push({ id: uid(), date, amount: x.amt, cat: x.cat, note: note.slice(0, 80) });
+    if (x.manual){ const w = qaWords(x.desc)[0]; if (w && !/^\d+$/.test(w)) M.rules[w] = x.cat; }
+  }
+  const keys = Object.keys(M.rules); if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete M.rules[k];
+  const tot = L.reduce((a, x) => a + x.amt, 0);
+  UI.qa = []; UI.qaText = '';
+  if (date <= todayKey()) tickHabitOn(date);
+  changed(); flash(`Added ${plural(L.length, 'expense')} \u00b7 ${fmtM(tot)}`);
+  $('#qa-text')?.focus();
+}
+document.addEventListener('input', e => {
+  if (!S || e.target.id !== 'qa-text') return;
+  const prev = UI.qa || [];
+  UI.qaText = e.target.value;
+  // keep categories the person already picked for items that didn't change
+  UI.qa = parseQuick(UI.qaText).map(x => { const p = prev.find(q => q.manual && q.raw === x.raw); return p ? { ...x, cat: p.cat, manual: true } : x; });
+  const box = $('#qa-prev'); if (box) box.innerHTML = quickPreview();
+});
+document.addEventListener('change', e => {
+  const i = e.target.dataset && e.target.dataset.qaCat; if (!S || i === undefined || !UI.qa || !UI.qa[+i]) return;
+  UI.qa[+i].cat = e.target.value; UI.qa[+i].manual = true;
+});
+document.addEventListener('keydown', e => { if (S && e.target.id === 'qa-text' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); quickAdd(); } });
+
 /* ================= actions ================= */
 async function lock(){
   await flush();
@@ -2506,7 +2636,7 @@ async function lock(){
 }
 function resetUI(){
   const t = new Date();
-  Object.assign(UI, { view:'month', y: t.getFullYear(), m: t.getMonth(), week: startOfWeek(t), exportText:'', pendingDelete:null, pbEdit:false, pbResetArmed:false, pb:null, qi:0, rp:null, lockMode:null,
+  Object.assign(UI, { tr:'money', qa:[], qaText:'', view:'month', y: t.getFullYear(), m: t.getMonth(), week: startOfWeek(t), exportText:'', pendingDelete:null, pbEdit:false, pbResetArmed:false, pb:null, qi:0, rp:null, lockMode:null,
     mY:undefined, mM:undefined, gyEx:null, gyDate:null, gyA:null, gyB:null, gyDelArm:null, gyLastEx:'', gyLastW:'', gyLastR:'', gyLastS:1 });
 }
 function changed(){ scheduleSave(); renderView(); }
@@ -2525,12 +2655,16 @@ document.addEventListener('click', async e => {
   if (!S) return;
   if (a !== 'delhabit' && UI.pendingDelete){ UI.pendingDelete = null; if (UI.view === 'habits' && a !== 'view') renderView(); }
   if (a === 'pbgo'){ UI.view = 'playbook'; UI.pb = b.dataset.h; UI.qi = 0; renderApp(); scrollTo({ top: 0 }); return; }
+  if (a === 'mn-qadd') return quickAdd();
   if (a === 'pb' || a.startsWith('pb-') || a.startsWith('mn-')) return pbAction(a, b);
   if (a.startsWith('gy-')) return gymAction(a, b);
   if (a.startsWith('rp-')) return reportAction(a);
   switch (a){
     case 'view': UI.view = b.dataset.v; UI.exportText = ''; renderApp(); break;
     case 'lock': lock(); break;
+    case 'tr-tab': UI.tr = b.dataset.t; renderView(); break;
+    case 'go-tracker': UI.view = 'trackers'; UI.tr = b.dataset.t; renderApp(); scrollTo({ top: 0 }); break;
+    case 'reload-app': await flush(); if (S && S.cloud && (pushTimer || pushing)) await Promise.race([cloudPush(), new Promise(r => setTimeout(r, 5000))]); location.reload(); break;
     case 'sync-now': if (S.cloud){ await cloudPush(); await cloudPull(false); setSync(syncState); renderView(); } else if (cloudOn()){ syncState = 'idle'; await cloudAdopt(); renderApp(); } break;
     case 'check': toggleCheck(b.dataset.h, b.dataset.k); { const focusSel = `[data-act="check"][data-h="${b.dataset.h}"][data-k="${b.dataset.k}"]`; changed(); $(focusSel)?.focus(); } break;
     case 'month': { const d = +b.dataset.d; if (!d){ const t = new Date(); UI.y = t.getFullYear(); UI.m = t.getMonth(); } else { const t = new Date(UI.y, UI.m + d, 1); UI.y = t.getFullYear(); UI.m = t.getMonth(); } renderView(); break; }
@@ -2738,7 +2872,7 @@ setInterval(() => {
 }, 10e3);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && S) flush(); });
 addEventListener('pagehide', () => { if (S && saveTimer) persist(); });
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S && UI.view === 'month') drawChart(); if (S && UI.view === 'playbook'){ drawMoney(); drawGym(); } if (S && UI.view === 'month' && UI.rp) drawReportPreview(); }, 120); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S && UI.view === 'month') drawChart(); if (S && UI.view === 'trackers'){ drawMoney(); drawGym(); } if (S && UI.view === 'month' && UI.rp) drawReportPreview(); }, 120); });
 
 lockScreen();
 </script>
