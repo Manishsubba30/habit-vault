@@ -1,0 +1,32 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const p = await (await b.newContext({ viewport: { width: 1360, height: 900 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.goto((process.env.BASE || 'http://127.0.0.1:8088') + '/a.html'); await p.click('[data-act="lk-tab"][data-m="create"]');
+  await p.fill('#cname', 'Qa' + Date.now() % 100000); await p.fill('#pass', 'qa pass 12'); await p.fill('#pass2', 'qa pass 12'); await p.click('#createBtn'); await p.waitForSelector('.grid');
+  const cases = ['250 swiggy, 40 chai, 120 auto, 899 jio', '1,200 rent', '₹1.2k flight to delhi', 'rs 60 metro', '2 coffee 300', 'chai', 'zomato 349.50', 'blinkit 455; uber 230\nnetflix 199', '250 swiggy,400 chai'];
+  for (const c of cases) console.log(JSON.stringify(c), '->', await p.evaluate(t => parseQuick(t).map(x => x.ok ? `${x.amt}|${x.desc}|${money().cats.find(c => c.id === x.cat).name}` : 'NO-AMOUNT').join('  ;  '), c));
+  // UI flow
+  await p.click('.nav-i[data-v="trackers"]'); await p.waitForSelector('#qa-text');
+  await p.fill('#qa-text', '250 swiggy, 40 chai, 120 auto, 899 jio'); await p.waitForTimeout(200);
+  console.log('preview rows:', await p.$$eval('.qa-list li', l => l.length), '| button:', await p.textContent('[data-act="mn-qadd"]'));
+  const groc = await p.evaluate(() => money().cats.find(c => c.name === 'Groceries').id);
+  await p.selectOption('select[data-qa-cat="1"]', groc);
+  await p.screenshot({ path: __dirname + '/out/qa-preview.png' });
+  await p.click('[data-act="mn-qadd"]'); await p.waitForTimeout(400);
+  console.log('after add:', JSON.stringify(await p.evaluate(() => ({ n: money().expenses.length, total: money().expenses.reduce((a, x) => a + x.amount, 0), rules: money().rules, ticked: checked(S.data.habits.find(isMoneyHabit).id, todayKey()), box: $('#qa-text').value }))));
+  await p.fill('#qa-text', '30 chai'); await p.waitForTimeout(150);
+  console.log('learned:', await p.evaluate(() => money().cats.find(c => c.id === UI.qa[0].cat).name));
+  await p.fill('#qa-text', ''); await p.waitForTimeout(150);
+  await p.screenshot({ path: __dirname + '/out/tr-money.png', fullPage: true });
+  await p.click('[data-act="tr-tab"][data-t="gym"]'); await p.waitForSelector('.gy'); await p.screenshot({ path: __dirname + '/out/tr-gym.png' });
+  await p.click('.nav-i[data-v="playbook"]'); await p.click('.pb-chip:has-text("Budget")');
+  console.log('playbook budget has tracker?', !!(await p.$('.mn')), '| go button:', await p.textContent('[data-act="go-tracker"]'));
+  await p.screenshot({ path: __dirname + '/out/pb-budget.png' });
+  await p.click('[data-act="go-tracker"]'); console.log('go-tracker opens:', await p.evaluate(() => UI.view + '/' + UI.tr));
+  const q = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage(); q.on('pageerror', e => errs.push('phone ' + e.message));
+  await q.goto((process.env.BASE || 'http://127.0.0.1:8088') + '/a.html'); await q.click('[data-act="lk-tab"][data-m="create"]'); await q.fill('#cname', 'Qp' + Date.now() % 100000); await q.fill('#pass', 'qa pass 12'); await q.fill('#pass2', 'qa pass 12'); await q.click('#createBtn'); await q.waitForSelector('.grid');
+  await q.click('.nav-i[data-v="trackers"]'); await q.fill('#qa-text', '250 swiggy, 40 chai, 120 auto'); await q.waitForTimeout(200);
+  await q.screenshot({ path: __dirname + '/out/tr-phone.png' }); console.log('phone width', await q.evaluate(() => document.documentElement.scrollWidth));
+  console.log('errors', errs); await b.close();
+})();

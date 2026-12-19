@@ -11,8 +11,9 @@ Habit Vault is a free, private habit tracker. Create a vault with a name and pas
 - **Month and week views**: tick off habits on a calendar grid, with daily progress, perfect days and a goal-vs-actual analysis.
 - **Flexible goals**: every day, N days a week (e.g. gym 5 days a week) or N days a month. Rest days are free and only skips beyond them count as missed. Weeks run Monday to Sunday even across months.
 - **Playbooks**: a motivational page for each habit (why it matters, what you gain, the cost of skipping, return on investment, quotes) that you can edit.
-- **Money tracker**: income, a needs/wants/savings split, daily expenses and spending charts.
-- **Gym log**: sets, weights and reps, personal records, strength charts, body weight and encrypted progress photos with a before/after view.
+- **Trackers tab** for daily logging, kept separate from the motivational Playbook:
+  - **Money**: *Quick add* lets you type `250 swiggy, 40 chai, 120 auto` and logs each one with a category (it learns from your corrections), plus income, a needs/wants/savings split and spending charts.
+  - **Gym**: sets, weights and reps, personal records, strength charts, body weight and encrypted progress photos with a before/after view.
 - **Share progress**: make an image of the habits you choose to send to a friend.
 - **Log in anywhere**: your encrypted vault syncs, so the same name and passcode open it on any phone or browser.
 - **Several people, one device**: each person logs in with their own name and passcode. Nobody's name is shown on the lock screen.
