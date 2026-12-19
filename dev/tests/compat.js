@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   // "future" device: same app, but writes data a newer version would add
   const f = await dev(); await f.goto((process.env.BASE || 'http://127.0.0.1:8088') + '/a.html'); await f.click('[data-act="lk-tab"][data-m="create"]');
   await f.fill('#cname', n); await f.fill('#pass', 'compat pass 1'); await f.fill('#pass2', 'compat pass 1'); await f.click('#createBtn'); await f.waitForSelector('.grid');
-  await f.evaluate(async () => { S.data.futureFeature = { budgets: [1, 2, 3] }; S.data.habits[0].color = 'teal'; S.data.money = money(); S.data.money.newThing = 'kept'; S.data.appv = 3; await persist(); await cloudPush(); });
+  await f.evaluate(async () => { S.data.futureFeature = { budgets: [1, 2, 3] }; S.data.habits[0].color = 'teal'; S.data.money = money(); S.data.money.newThing = 'kept'; S.data.appv = APP_VERSION + 1; await persist(); await cloudPush(); });
   // this version on another device
   const o = await dev(); await o.goto((process.env.BASE || 'http://127.0.0.1:8088') + '/a.html'); await o.fill('#lname', n); await o.fill('#pass', 'compat pass 1'); await o.click('#loginBtn'); await o.waitForSelector('.grid');
   console.log('update banner shown:', !!(await o.$('.update-bar')));
