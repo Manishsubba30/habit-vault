@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://koxqhejnrkwxdubsjyty.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="A private habit tracker: weekly goals with rest days, playbooks, money and gym trackers. Encrypted on your device. Free and open source.">
 <meta name="author" content="Manish Subba">
-<meta name="theme-color" content="#3047d8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%229%22%20fill%3D%22%233047d8%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%228.6%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.6%22/%3E%3Cpath%20d%3D%22M16%2016%20L21.6%2010.4%22%20stroke%3D%22%23ff7a1a%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%222.3%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f76707">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%229%22%20fill%3D%22%23f76707%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%228.6%22%20fill%3D%22none%22%20stroke%3D%22%23121826%22%20stroke-width%3D%222.6%22/%3E%3Cpath%20d%3D%22M16%2016%20L21.6%2010.4%22%20stroke%3D%22%232f6fe4%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%222.3%22%20fill%3D%22%23121826%22/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Habit Vault: build better habits, privately">
 <meta property="og:description" content="A private habit tracker: weekly goals with rest days, playbooks, money and gym trackers. Encrypted on your device. Free and open source.">
@@ -57,17 +57,20 @@
   - Progress photos are encrypted one by one with the same key and kept in IndexedDB.
   - Each person on a device has a separate vault, found by a SHA-256 hash of their name,
     so the lock screen never lists anyone. "Remember my name" is opt-in.
+  - Optional sync: the hosted site also keeps the encrypted vault in a Supabase database so the
+    same name + passcode work on any device. Only ciphertext is uploaded. Access is proven with a
+    separate token derived from the passcode (PBKDF2, own salt); the database stores only its SHA-256.
   - The passcode cannot be recovered. Keep an encrypted backup somewhere safe.
 -->
 <style>
 /* Layout: sticky top bar with tabs; month view = header stats, full-width habit grid,
    then chart + analysis side by side; collapses to one column on phones. */
 :root{
-  --bg:#f2f3f8; --surface:#ffffff; --sunk:#eaecf4; --ink:#11142a; --muted:#565b78; --faint:#8a8fa8;
-  --line:#e2e5ef; --line-strong:#c4c9db;
-  --accent:#3047d8; --accent-ink:#ffffff; --accent-soft:#e4e8fd; --accent-line:#a9b5f4;
+  --bg:#f4f6fa; --surface:#ffffff; --sunk:#eceff5; --ink:#121826; --muted:#525a6e; --faint:#8a91a3;
+  --line:#e1e5ee; --line-strong:#c3c9d6;
+  --accent:#f76707; --accent-ink:#121826; --accent-soft:#fff0e3; --accent-line:#ffbf8a; --accent-strong:#c2410c;
   --good:#12805b; --good-soft:#dbf2e8; --warn:#a35a00; --warn-soft:#fdebd3; --danger:#c42b45; --danger-soft:#fbe2e6;
-  --weekend:#f6f7fb; --today:#fff2e6; --today-line:#ff7a1a; --flame:#ff7a1a;
+  --weekend:#f7f8fb; --today:#e9f1ff; --today-line:#2f6fe4; --flame:#2f6fe4;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
@@ -75,20 +78,20 @@
   --r:10px;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#0b0d18; --surface:#141729; --sunk:#1c2038; --ink:#e8eaf6; --muted:#a3a8c3; --faint:#6e7392;
-  --line:#252a46; --line-strong:#383e62;
-  --accent:#7d8eff; --accent-ink:#0b0d18; --accent-soft:#20264f; --accent-line:#3b4691;
+  --bg:#0b0f18; --surface:#131a27; --sunk:#1b2333; --ink:#eef1f7; --muted:#a7afc2; --faint:#6f7890;
+  --line:#232c3e; --line-strong:#38435b;
+  --accent:#ff7a1a; --accent-ink:#0b0f18; --accent-soft:#3a2413; --accent-line:#7c3d12; --accent-strong:#ff9a4d;
   --good:#4fd1a1; --good-soft:#12342a; --warn:#ffb35c; --warn-soft:#3a2911; --danger:#ff7d91; --danger-soft:#3d1621;
-  --weekend:#10132a; --today:#2b1e14; --today-line:#ff9447; --flame:#ff9447;
+  --weekend:#0f1522; --today:#13233f; --today-line:#5b9dff; --flame:#5b9dff;
   --b-needs:#3987e5; --b-wants:#d95926; --b-save:#199e70;
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#0b0d18; --surface:#141729; --sunk:#1c2038; --ink:#e8eaf6; --muted:#a3a8c3; --faint:#6e7392;
-  --line:#252a46; --line-strong:#383e62;
-  --accent:#7d8eff; --accent-ink:#0b0d18; --accent-soft:#20264f; --accent-line:#3b4691;
+  --bg:#0b0f18; --surface:#131a27; --sunk:#1b2333; --ink:#eef1f7; --muted:#a7afc2; --faint:#6f7890;
+  --line:#232c3e; --line-strong:#38435b;
+  --accent:#ff7a1a; --accent-ink:#0b0f18; --accent-soft:#3a2413; --accent-line:#7c3d12; --accent-strong:#ff9a4d;
   --good:#4fd1a1; --good-soft:#12342a; --warn:#ffb35c; --warn-soft:#3a2911; --danger:#ff7d91; --danger-soft:#3d1621;
-  --weekend:#10132a; --today:#2b1e14; --today-line:#ff9447; --flame:#ff9447;
+  --weekend:#0f1522; --today:#13233f; --today-line:#5b9dff; --flame:#5b9dff;
   --b-needs:#3987e5; --b-wants:#d95926; --b-save:#199e70;
   color-scheme:dark;
 }
@@ -493,7 +496,7 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:12px;width:100%}
 .mn-day ul{list-style:none;margin:4px 0 0;padding:0}
 .mn-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hn-btn{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;max-width:150px}
-.hn-btn:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.hn-btn:hover{color:var(--accent-strong);text-decoration:underline;text-underline-offset:3px}
 
 
 /* ---------- profiles ---------- */
@@ -563,7 +566,7 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:12px;width:100%}
 @media (max-width:760px){.rp-grid{grid-template-columns:minmax(0,1fr)}}
 .rp-hs{border:1px solid var(--line);border-radius:10px;padding:8px 12px 10px;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 12px}
 .rp-hs legend{font-size:12px;font-weight:600;color:var(--muted);padding:0 4px}
-.rp-prev img{width:100%;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);display:block;background:#0b0e26}
+.rp-prev img{width:100%;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);display:block;background:#0b0f18}
 .share-how{display:flex;flex-direction:column;gap:8px}
 .share-how ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px}
 
@@ -582,7 +585,7 @@ h1,h2,h3{letter-spacing:-.015em}
 .nav-i{display:flex;align-items:center;gap:12px;border:0;background:transparent;padding:10px 12px;border-radius:11px;font-weight:600;font-size:14px;color:var(--muted);text-align:left}
 .nav-i svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .nav-i:hover{background:var(--sunk);color:var(--ink)}
-.nav-i[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.nav-i[aria-current="page"]{background:var(--accent-soft);color:var(--accent-strong)}
 .nav-i[aria-current="page"] svg{stroke-width:2.1}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:12px;padding:12px 6px 0;border-top:1px solid var(--line)}
 .side-foot .lockbtn{justify-content:center}
@@ -615,13 +618,13 @@ main.view{padding-block:28px 72px;gap:20px}
 @media (max-width:860px){.lock{grid-template-columns:minmax(0,1fr);gap:26px;padding-top:28px;align-items:start}}
 .lock-intro{display:flex;flex-direction:column;gap:22px}
 .lock .lock-h{font-size:clamp(36px,5.6vw,62px);line-height:1.02;letter-spacing:-.045em;font-weight:820;text-wrap:balance}
-.lock .lock-h span{color:var(--accent)}
+.lock .lock-h span{color:var(--accent-strong)}
 .lock-pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;max-width:46ch}
 .lock-pts li{position:relative;padding-left:32px;color:var(--muted);font-size:15.5px;line-height:1.45}
 .lock-pts li::before{content:"";position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:var(--accent)}
 .lock-pts li::after{content:"";position:absolute;left:6.5px;top:5px;width:5px;height:9px;border:solid var(--accent-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .lock-by{font-size:12.5px;color:var(--faint);margin:0}
-.lock-by a{color:var(--accent)}
+.lock-by a{color:var(--accent-strong)}
 .lock-card{background:var(--surface);border-radius:22px;padding:24px;box-shadow:var(--shadow);border:1px solid var(--line);display:flex;flex-direction:column;gap:18px;max-width:none;width:100%}
 .lock-seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:11px}
 .lock-seg button{padding:9px;font-size:14px;border-radius:9px}
@@ -660,7 +663,16 @@ main.view{padding-block:28px 72px;gap:20px}
 .day.is-today .day-h{background:var(--accent)}
 .chip.good{background:var(--good-soft);color:var(--good)}
 .seg button.on{box-shadow:0 1px 3px rgba(17,20,42,.12)}
-.about a{color:var(--accent);font-weight:600}
+.about a{color:var(--accent-strong);font-weight:600}
+.sync-pill{font-size:11.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;line-height:1.3}
+.sync-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+.sync-pill.ok::before{background:var(--good)}
+.sync-pill.syncing::before,.sync-pill.pending::before{background:var(--warn)}
+.sync-pill.taken,.sync-pill.rekeyed{color:var(--danger)}
+.sync-pill.taken::before,.sync-pill.rekeyed::before{background:var(--danger)}
+.sync-card p{margin:0}
+.lock .msg:empty{display:none}
+.linkbtn{border:0;background:none;padding:0;color:var(--accent-strong);font:inherit;font-weight:650;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .note-box{margin:0;font-size:13px;line-height:1.45;color:var(--ink);background:var(--accent-soft);border-radius:10px;padding:10px 12px}
 .grid-wrap{margin:0 -16px;padding:0}
 .grid .hcol{padding-left:16px}
@@ -790,16 +802,18 @@ const phStore = {
 const phAAD = id => new TextEncoder().encode('habitvault:photo:' + id);
 async function phEnc(key, id, bytes){ const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: b64e(iv), ct: b64e(new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv, additionalData: phAAD(id) }, key, bytes))) }; }
 async function phDec(key, id, r){ return crypto.subtle.decrypt({ name:'AES-GCM', iv: b64d(r.iv), additionalData: phAAD(id) }, key, b64d(r.ct)); }
-async function photoPut(id, bytes){ await phStore.put(`${S.profile}:${id}`, await phEnc(S.key, id, bytes)); }
+async function photoPut(id, bytes){ await phStore.put(`${S.profile}:${id}`, await phEnc(S.key, id, bytes)); if (S.cloud){ const m = syncMeta(S.profile); patchSyncMeta(S.profile, { pp: [...new Set([...m.pp, id])] }); } }
 const photoURLs = new Map();
 async function photoURL(id){
   if (photoURLs.has(id)) return photoURLs.get(id);
-  const r = await phStore.get(`${S.profile}:${id}`); if (!r) return null;
+  let r = await phStore.get(`${S.profile}:${id}`);
+  if (!r && S.cloud){ try { const d = await rpc('hv_photo_get', { p_id: S.profile, p_token: S.token, p_photo: id }); if (d){ r = JSON.parse(d); await phStore.put(`${S.profile}:${id}`, r); } } catch {} }
+  if (!r) return null;
   const u = URL.createObjectURL(new Blob([await phDec(S.key, id, r)], { type:'image/jpeg' }));
   photoURLs.set(id, u); return u;
 }
 function revokePhotos(){ for (const u of photoURLs.values()) URL.revokeObjectURL(u); photoURLs.clear(); }
-async function photoDel(id){ await phStore.del(`${S.profile}:${id}`); const u = photoURLs.get(id); if (u){ URL.revokeObjectURL(u); photoURLs.delete(id); } }
+async function photoDel(id){ await phStore.del(`${S.profile}:${id}`); if (S.cloud){ const m = syncMeta(S.profile); patchSyncMeta(S.profile, { pp: m.pp.filter(x => x !== id), pd: [...new Set([...m.pd, id])] }); } const u = photoURLs.get(id); if (u){ URL.revokeObjectURL(u); photoURLs.delete(id); } }
 async function photoAllRaw(profile){ const out = {}; for (const k of await phStore.keys(profile + ':')){ const v = await phStore.get(k); if (v) out[k.slice(profile.length + 1)] = v; } return out; }
 async function photoClear(profile){ for (const k of await phStore.keys(profile + ':')) await phStore.del(k); }
 async function photoReencrypt(profile, oldKey, newKey){
@@ -853,7 +867,8 @@ async function persist(){
   if (!S) return;
   const p = (async () => {
     const rec = await seal(S);
-    setStatus(store.set(vaultKey(S.profile), JSON.stringify(rec)) ? 'saved' : 'error');
+    const ok = store.set(vaultKey(S.profile), JSON.stringify(rec)); setStatus(ok ? 'saved' : 'error');
+    if (ok && S && S.cloud) cloudSchedule();
   })();
   savePromise = p; await p;
 }
@@ -863,6 +878,133 @@ function setStatus(s){
   const t = s === 'saving' ? 'Saving…' : s === 'error' ? 'Not saved: browser storage is full or blocked. Remove a photo or export a backup.' : 'Saved · encrypted';
   document.querySelectorAll('[data-status]').forEach(el => { el.className = 'status ' + s; el.title = t; el.querySelector('.lbl').textContent = t; });
 }
+
+/* ================= cloud sync (optional) ================= */
+/* With a sync database configured, the encrypted vault is also kept online, so the same name and passcode open it
+   on any browser or phone. Only ciphertext leaves the device. Access is proven with a separate sync token derived
+   from the passcode (PBKDF2, its own salt); the encryption key and the passcode itself never leave the device. */
+const CLOUD = { url: 'https://koxqhejnrkwxdubsjyty.supabase.co', key: 'sb_publishable_IHuArvml-W-ktQMezObYVA_rMHOZMlr' };
+const cloudOn = () => !!(CLOUD.url && CLOUD.key);
+const SYNC_KEY = id => `habitvault.sync.v1.${id}`;
+function syncMeta(id){ try { const m = JSON.parse(store.get(SYNC_KEY(id))); return Object.assign({ rev: 0, dirty: false, pp: [], pd: [] }, m || {}); } catch { return { rev: 0, dirty: false, pp: [], pd: [] }; } }
+function setSyncMeta(id, m){ store.set(SYNC_KEY(id), JSON.stringify(m)); }
+function patchSyncMeta(id, patch){ const m = syncMeta(id); Object.assign(m, patch); setSyncMeta(id, m); return m; }
+async function authToken(pass, id){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', salt: new TextEncoder().encode('habitvault:sync-token:' + id), iterations: ITER, hash:'SHA-256' }, base, 256);
+  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+}
+class CloudError extends Error { constructor(code){ super(code); this.code = code; } }
+async function rpc(fn, args, timeoutMs = 20000){
+  if (!cloudOn()) throw new CloudError('off');
+  const headers = { 'Content-Type': 'application/json', apikey: CLOUD.key };
+  if (CLOUD.key.startsWith('eyJ')) headers.Authorization = 'Bearer ' + CLOUD.key; // legacy anon keys are JWTs
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeoutMs);
+  let r;
+  try { r = await fetch(`${CLOUD.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers, body: JSON.stringify(args), cache: 'no-store', signal: ctl.signal }); }
+  catch { throw new CloudError('network'); }
+  finally { clearTimeout(t); }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch {}
+  if (!r.ok){ const m = (j && j.message) || ''; throw new CloudError(['auth', 'conflict', 'exists'].includes(m) ? m : r.status >= 500 || r.status === 0 ? 'server' : 'bad'); }
+  return j;
+}
+
+/* ---- sync state shown in the UI ---- */
+let pushTimer = null, pushing = null, lastSync = 0, syncState = 'idle';
+const SYNC_TEXT = { idle: '', pending: 'Changes waiting to sync', syncing: 'Syncing…', ok: 'Synced', offline: 'Offline: will sync when you\u2019re back online', server: 'Sync server not responding: will retry', error: 'Sync problem: will retry', taken: 'Not syncing: this name is used by another online vault', rekeyed: 'Passcode changed on another device: lock and log in again' };
+function setSync(s){
+  syncState = s;
+  if (s === 'ok') lastSync = Date.now();
+  document.querySelectorAll('[data-sync]').forEach(el => { el.className = 'sync-pill ' + s; el.textContent = SYNC_TEXT[s] || ''; el.hidden = !S || !SYNC_TEXT[s] || (!S.cloud && !['taken', 'rekeyed'].includes(s)); });
+  const d = $('#sync-detail'); if (d) d.textContent = syncDetail();
+}
+function syncDetail(){
+  if (!S || !S.cloud) return '';
+  if (syncState === 'ok' || (syncState === 'idle' && lastSync)) { const s = Math.round((Date.now() - lastSync) / 1000); return `Last synced ${s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(lastSync).toLocaleTimeString()}.`; }
+  return SYNC_TEXT[syncState] || '';
+}
+
+/* ---- push, pull, photos ---- */
+function cloudSchedule(){
+  if (!S || !S.cloud) return;
+  patchSyncMeta(S.profile, { dirty: true });
+  clearTimeout(pushTimer); pushTimer = setTimeout(cloudPush, 1200); setSync('pending');
+}
+async function cloudPush(){
+  clearTimeout(pushTimer); pushTimer = null;
+  if (!S || !S.cloud) return;
+  if (pushing){ await pushing.catch(() => {}); if (S && S.cloud && syncMeta(S.profile).dirty) return cloudPush(); return; }
+  const id = S.profile, tok = S.token;
+  pushing = (async () => {
+    if (saveTimer) await persist();
+    const raw = store.get(vaultKey(id)); if (!raw) return;
+    let m = syncMeta(id);
+    setSync('syncing');
+    try {
+      if (m.dirty || !m.rev){
+        const rev = +(await rpc('hv_put', { p_id: id, p_token: tok, p_data: raw, p_base: m.rev }));
+        m = patchSyncMeta(id, { rev, dirty: store.get(vaultKey(id)) !== raw });
+        if (S && S.profile === id) S.rev = rev;
+      }
+      for (const pid of [...m.pp]){ const v = await phStore.get(`${id}:${pid}`); if (v) await rpc('hv_photo_put', { p_id: id, p_token: tok, p_photo: pid, p_data: JSON.stringify(v) }); m = patchSyncMeta(id, { pp: syncMeta(id).pp.filter(x => x !== pid) }); }
+      for (const pid of [...m.pd]){ await rpc('hv_photo_del', { p_id: id, p_token: tok, p_photo: pid }); m = patchSyncMeta(id, { pd: syncMeta(id).pd.filter(x => x !== pid) }); }
+      setSync(m.dirty ? 'pending' : 'ok');
+      if (m.dirty) pushTimer = setTimeout(cloudPush, 1200);
+    } catch (e){
+      if (e.code === 'conflict') await cloudPull(true);
+      else if (e.code === 'exists'){ if (S && S.profile === id) S.cloud = false; setSync('taken'); renderApp(); }
+      else if (e.code === 'auth') setSync('rekeyed');
+      else { setSync(e.code === 'network' ? 'offline' : e.code === 'server' ? 'server' : 'error'); pushTimer = setTimeout(cloudPush, 30000); }
+    }
+  })();
+  try { await pushing; } finally { pushing = null; }
+}
+async function cloudPull(afterConflict){
+  if (!S || !S.cloud || pushing && !afterConflict) return false;
+  const id = S.profile;
+  let r; try { r = await rpc('hv_get', { p_id: id, p_token: S.token }); }
+  catch (e){ setSync(e.code === 'auth' ? 'rekeyed' : e.code === 'network' ? 'offline' : 'server'); return false; }
+  const m = syncMeta(id);
+  if (+r.rev === m.rev && !afterConflict){ setSync(m.dirty ? 'pending' : 'ok'); return false; }
+  let rec, data;
+  try {
+    rec = JSON.parse(r.data);
+    if (rec.kdf.salt !== b64e(S.salt)) throw new Error('rekeyed');
+    const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv: b64d(rec.iv), additionalData: AAD }, S.key, b64d(rec.ct));
+    data = normalize(JSON.parse(new TextDecoder().decode(pt)));
+  } catch { setSync('rekeyed'); return false; }
+  if (!S || S.profile !== id) return false;
+  clearTimeout(saveTimer); saveTimer = null;
+  S.data = data; S.rev = +r.rev; store.set(vaultKey(id), r.data); patchSyncMeta(id, { rev: +r.rev, dirty: false });
+  setSync('ok'); renderApp();
+  flash(afterConflict ? 'This vault was changed on another device, so you\u2019re now seeing the latest version. If your last change here is missing, please redo it.' : 'Updated with changes from your other device.');
+  return true;
+}
+function isTyping(){ const a = document.activeElement; return a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(a.type))); }
+async function cloudUploadAllPhotos(id, tok){
+  const all = await photoAllRaw(id);
+  for (const [pid, v] of Object.entries(all)) await rpc('hv_photo_put', { p_id: id, p_token: tok, p_photo: pid, p_data: JSON.stringify(v) });
+  return Object.keys(all);
+}
+async function cloudFetchAllPhotos(id, tok){
+  const ids = await rpc('hv_photo_list', { p_id: id, p_token: tok }) || [];
+  for (const pid of ids){ if (!(await phStore.get(`${id}:${pid}`))){ const d = await rpc('hv_photo_get', { p_id: id, p_token: tok, p_photo: pid }); if (d) await phStore.put(`${id}:${pid}`, JSON.parse(d)); } }
+  return ids;
+}
+/* Start syncing a vault that exists on this device but not online yet (new vault, restore, or older local vault). */
+async function cloudAdopt(){
+  if (!S || !cloudOn()) return;
+  S.cloud = true; patchSyncMeta(S.profile, { rev: 0, dirty: true });
+  const ids = Object.keys(await photoAllRaw(S.profile).catch(() => ({})));
+  patchSyncMeta(S.profile, { pp: ids });
+  await cloudPush();
+}
+setInterval(() => {
+  if (S && S.cloud && document.visibilityState === 'visible' && !pushTimer && !pushing && !isTyping() && !syncMeta(S.profile).dirty) cloudPull(false);
+  else if (S && S.cloud) setSync(syncState);
+}, 45000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S && S.cloud && !isTyping() && !syncMeta(S.profile).dirty) cloudPull(false); });
+addEventListener('online', () => { if (S && S.cloud) cloudPush(); });
 
 /* ================= data helpers ================= */
 const D = () => S.data;
@@ -961,6 +1103,7 @@ const STATUS_CLS = { rest:'rest', missed:'miss', due:'due', na:'na' };
    Older vaults (the original single vault, or named profiles) move over the first time their owner logs in. */
 const REMEMBER_KEY = 'habitvault.rememberName.v1';
 const REPO_URL = 'https://github.com/Manishsubba30/habit-vault';
+const SITE_URL = 'https://manishsubba30.github.io/habit-vault/';
 const LOGO = `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--accent)"/><circle cx="16" cy="16" r="8.6" fill="none" stroke="var(--accent-ink)" stroke-width="2.6"/><path d="M16 16 L21.6 10.4" stroke="var(--flame)" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="2.3" fill="var(--accent-ink)"/></svg>`;
 async function userId(name){
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('habitvault:user:' + name.trim().toLowerCase().normalize('NFKC'))));
@@ -986,7 +1129,7 @@ async function migrateLegacy(oldId, newId){
 
 function lockScreen(){
   const has = anyVault(), cryptoOk = !!(window.crypto && crypto.subtle);
-  const mode = UI.lockMode || (has ? 'login' : 'create'), remembered = store.get(REMEMBER_KEY) || '';
+  const mode = UI.lockMode || (has || cloudOn() ? 'login' : 'create'), remembered = store.get(REMEMBER_KEY) || '';
   const form = !cryptoOk ? `<p class="msg err">This browser can't run the Web Crypto API here. Open the page over https in a current browser.</p>` : mode === 'login' ? `
     <form id="loginForm" class="stack">
       <div class="field"><label for="lname">Name</label><input class="input" id="lname" autocomplete="username" maxlength="30" value="${esc(remembered)}" required ${remembered ? '' : 'autofocus'}></div>
@@ -994,7 +1137,9 @@ function lockScreen(){
       <label class="check"><input type="checkbox" id="remember" ${remembered ? 'checked' : ''}> Remember my name on this device</label>
       <button class="btn primary big" id="loginBtn">Log in</button>
       <p class="msg err" id="lockMsg" role="alert"></p>
-      ${!has ? `<p class="note-box">There are no vaults saved in this browser. If you used Habit Vault somewhere else (another browser, the Claude app, or the downloaded file), open it there, or restore a backup below.</p>` : legacyVaults().length ? `<p class="note-box"><b>Made your vault before names were added?</b> Type any name you like (it becomes your login name) and your usual passcode.</p>` : ''}
+      ${cloudOn() ? `<p class="fine">New here? <button type="button" class="linkbtn" data-act="lk-tab" data-m="create">Create your vault</button></p>` : ''}
+      ${cloudOn() ? `<p class="fine">Your vault syncs, so log in here with the same name and passcode you use on your other devices.</p>` : ''}
+      ${!has && !cloudOn() ? `<p class="note-box">There are no vaults saved in this browser. If you used Habit Vault somewhere else (another browser, the Claude app, or the downloaded file), open it there, or restore a backup below.</p>` : legacyVaults().length ? `<p class="note-box"><b>Made your vault before names were added?</b> Type any name you like (it becomes your login name) and your usual passcode.</p>` : ''}
     </form>` : `
     <form id="createForm" class="stack">
       <div class="field"><label for="cname">Your name or nickname</label><input class="input" id="cname" maxlength="30" autocomplete="username" required autofocus>
@@ -1015,7 +1160,7 @@ function lockScreen(){
       <ul class="lock-pts">
         <li>Daily, weekly or monthly goals, with rest days that don’t break your streak</li>
         <li>Playbooks, a money tracker and a gym log to keep you going</li>
-        <li>Encrypted on your device with your passcode. No account, no server, no ads</li>
+        <li>${cloudOn() ? 'Encrypted on your device before it syncs, so you can log in from any phone or browser. No ads' : 'Encrypted on your device with your passcode. No account, no server, no ads'}</li>
       </ul>
       <p class="lock-by">Free and open source · MIT licence · made by Manish Subba${REPO_URL ? ` · <a href="${REPO_URL}" target="_blank" rel="noopener">source code</a>` : ''}</p>
     </section>
@@ -1037,7 +1182,7 @@ function restoreBlock(p){
     <div class="field"><label for="${p}-text">…or paste the backup text</label><textarea class="input" id="${p}-text" spellcheck="false" placeholder='{"app":"habitvault",…}'></textarea></div>
     <div class="field"><label for="${p}-pass">Passcode used for that backup</label><input class="input" id="${p}-pass" type="password" autocomplete="off"></div>
     <div class="row"><button class="btn" type="button" data-act="restore" data-p="${p}">Restore backup</button></div>
-    <p class="msg" id="${p}-msg" role="status">${p === 'st' ? 'Restoring replaces everything in this browser with the backup.' : ''}</p>
+    <p class="msg" id="${p}-msg" role="status">${p === 'st' ? (S && S.cloud ? 'Restoring replaces this vault on every device with the backup.' : 'Restoring replaces everything in this browser with the backup.') : ''}</p>
   </div>`;
 }
 
@@ -1052,18 +1197,31 @@ async function doRestore(p){
   if (!S){
     name = ($(`#${p}-name`)?.value || '').trim().slice(0, 30); if (!name) return say('Enter the name you want to log in with.', 'err');
     id = await userId(name); if (store.get(vaultKey(id))) return say('That name already has a vault on this device. Pick another name, or log in.', 'err');
+    if (cloudOn()){
+      let taken; try { taken = await rpc('hv_exists', { p_id: id }); } catch { return say('Can\u2019t reach the sync server to check that name. Check your internet connection and try again.', 'err'); }
+      if (taken) return say('That name is already taken online. Pick another name.', 'err');
+    }
   }
   say('Decrypting…');
   let sess; try { sess = await unseal(rec, pass); } catch { return say('Wrong passcode for this backup, or the file is damaged.', 'err'); }
-  if (S){ await flush(); id = S.profile; name = S.data.settings.username || ''; }
   const photos = rec.photos || {}, clean = { ...rec }; delete clean.photos;
+  const wasCloud = !!(S && S.cloud), oldTok = S && S.token;
+  if (S){ await flush(); if (pushing) await pushing.catch(() => {}); id = S.profile; name = S.data.settings.username || ''; }
+  const newTok = cloudOn() ? await authToken(pass, id) : null;
+  let rev = 0;
+  if (wasCloud){
+    try { rev = +(await rpc('hv_rekey', { p_id: id, p_token: oldTok, p_new_token: newTok, p_data: JSON.stringify(clean) })); const ids = await rpc('hv_photo_list', { p_id: id, p_token: newTok }) || []; for (const pid of ids) if (!photos[pid]) await rpc('hv_photo_del', { p_id: id, p_token: newTok, p_photo: pid }); }
+    catch { return say('Can\u2019t reach the sync server, so nothing was restored. Try again when you\u2019re online.', 'err'); }
+  }
   if (!store.set(vaultKey(id), JSON.stringify(clean))) return say('This browser has no room to store the backup.', 'err');
   try { await photoClear(id); for (const [pid, pr] of Object.entries(photos)) await phStore.put(`${id}:${pid}`, pr); }
   catch { say('Restored, but some photos could not be stored (the browser is out of space).', 'err'); }
   revokePhotos();
-  sess.profile = id; S = sess; PROFILE = id; store.del(throttleKey(id));
+  sess.profile = id; sess.token = newTok; sess.cloud = wasCloud; S = sess; PROFILE = id; store.del(throttleKey(id));
   if (name){ S.data.settings.username = name; if (!S.data.settings.name) S.data.settings.name = name; }
+  if (wasCloud) patchSyncMeta(id, { rev, dirty: true, pp: Object.keys(photos), pd: [] });
   resetUI(); renderApp(); scheduleSave();
+  if (!wasCloud && cloudOn()) cloudAdopt();
 }
 
 /* ================= app shell ================= */
@@ -1086,6 +1244,7 @@ function renderApp(){
       <div class="side-foot">
         ${me ? `<div class="who"><span class="av" style="--c:${avColor(S.profile)}">${esc(initials(me))}</span><span class="who-n">${esc(me)}</span></div>` : ''}
         <span class="status" data-status><span class="dot"></span><span class="lbl"></span></span>
+        <span class="sync-pill" data-sync hidden></span>
         <button class="btn lockbtn" data-act="lock">${LOCK_ICON}Lock</button>
       </div>
     </aside>
@@ -1098,7 +1257,7 @@ function renderApp(){
       <main class="view wrap" id="view"></main>
     </div>
   </div>`;
-  setStatus(saveState);
+  setStatus(saveState); setSync(syncState);
   renderView();
 }
 function renderView(){
@@ -1401,12 +1560,19 @@ function settingsView(){
       ${UI.exportText ? `<textarea class="input" id="exportText" readonly spellcheck="false">${esc(UI.exportText.length > 200000 ? UI.exportText.slice(0, 1500) + '…' : UI.exportText)}</textarea>${UI.exportText.length > 200000 ? `<p class="fine">Backup is ${(UI.exportText.length / 1048576).toFixed(1)} MB because it includes your encrypted photos. Copy text still copies all of it, but downloading the file is easier.</p>` : ''}<p class="msg" id="ex-msg" role="status"></p>` : ''}
     </div>
     <div class="card"><h2>Restore</h2>${restoreBlock('st')}</div>
+    <div class="card sync-card"><h2>Sync across devices</h2>
+      ${!cloudOn() ? `<p>This copy of Habit Vault keeps your vault on this device only.</p><p class="fine">To log in from any phone or browser, open Habit Vault at <a href="${SITE_URL}" target="_blank" rel="noopener">${SITE_URL.replace('https://', '')}</a> and restore a backup there once.</p>`
+        : S.cloud ? `<p><b>On.</b> Log in with <b>${esc(D().settings.username || '')}</b> and your passcode on any phone or browser to open this vault.</p><p class="fine" id="sync-detail">${syncDetail()}</p><div class="row"><button class="btn" data-act="sync-now">Sync now</button></div><p class="fine">Only encrypted data is uploaded. Your passcode never leaves this device.</p>`
+        : syncState === 'taken' ? `<p><b>Not syncing.</b> Another online vault already uses the name <b>${esc(D().settings.username || '')}</b>.</p><p class="fine">Make a backup, lock, then restore it on the login screen under a different name to sync it.</p>`
+        : syncState === 'rekeyed' ? `<p><b>Not syncing.</b> This vault\u2019s passcode was changed on another device.</p><p class="fine">Lock, then log in again with the new passcode.</p>`
+        : `<p><b>Not syncing right now.</b></p><div class="row"><button class="btn" data-act="sync-now">Turn on sync</button></div>`}
+    </div>
     <div class="card"><h2>How your data is protected</h2>
       <dl class="kv">
         <dt>Encryption</dt><dd>AES-256-GCM, new random IV every save</dd>
         <dt>Key from passcode</dt><dd>PBKDF2-SHA256 · ${S.iter.toLocaleString('en')} rounds · 128-bit salt</dd>
-        <dt>Stored where</dt><dd>This browser only (localStorage; photos in IndexedDB, each encrypted)</dd>
-        <dt>Network</dt><dd>None. No server, no trackers, no external code</dd>
+        <dt>Stored where</dt><dd>${cloudOn() ? 'This browser (localStorage; photos in IndexedDB) plus an encrypted copy online for sync' : 'This browser only (localStorage; photos in IndexedDB, each encrypted)'}</dd>
+        <dt>Network</dt><dd>${cloudOn() ? 'Only encrypted vaults go to the sync database (Supabase). No trackers, no external code' : 'None. No server, no trackers, no external code'}</dd>
         <dt>Licence</dt><dd>MIT · © 2026 Manish Subba</dd>
       </dl>
       <p class="fine">A longer passcode is much harder to guess. Six random digits can be brute-forced by someone who copies the encrypted data; a phrase of four or more words can't in practice.</p>
@@ -1414,7 +1580,7 @@ function settingsView(){
     <div class="card share-how"><h2>Share Habit Vault with others</h2>
       <p class="fine">Everyone gets their own private, encrypted vault. Nobody can see anyone else’s data, including you.</p>
       <ol>
-        <li><b>On their own phone or computer:</b> send them this page’s link, or the Habit Vault HTML file. They set their own passcode the first time they open it.</li>
+        <li><b>On their own phone or computer:</b> send them the link to Habit Vault. They create their own name and passcode the first time${cloudOn() ? ', then can log in on any of their devices' : ''}.</li>
         <li><b>On this device:</b> lock, then choose <b>Create new</b>. Each person logs in with their own name and passcode, and nobody’s name is shown on the lock screen.</li>
         <li><b>To show a friend your progress:</b> use <b>Share progress</b> on the Month tab to make an image with only the habits you choose.</li>
       </ol>
@@ -1425,7 +1591,8 @@ function settingsView(){
       ${REPO_URL ? `<p><a href="${REPO_URL}" target="_blank" rel="noopener">Source code on GitHub</a></p>` : ''}
     </div>
     <div class="card danger-zone"><h2>Erase everything</h2>
-      <p class="fine">Deletes your encrypted vault and photos from this browser. Other people’s vaults and backups you’ve saved elsewhere aren’t affected.</p>
+      <p class="fine">Deletes your encrypted vault and photos from this browser${S.cloud ? ', and online if you tick the box' : ''}. Other people’s vaults and backups you’ve saved elsewhere aren’t affected.</p>
+      ${S.cloud ? `<label class="check"><input type="checkbox" id="erase-cloud" checked> Also delete the online copy (removes it from every device)</label>` : ''}
       <div class="field"><label for="erase-conf">Type ERASE to confirm</label><input class="input" id="erase-conf" autocomplete="off"></div>
       <div class="row"><button class="btn danger" data-act="erase">Erase this vault</button></div>
       <p class="msg err" id="erase-msg" role="alert"></p>
@@ -2246,14 +2413,14 @@ function drawReport(){
   const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
   const fit = (t, max) => { if (c.measureText(t).width <= max) return t; while (t.length > 1 && c.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
   // background
-  const g = c.createLinearGradient(0, 0, Wc, Hc); g.addColorStop(0, '#0b0e26'); g.addColorStop(1, '#2b379a'); c.fillStyle = g; c.fillRect(0, 0, Wc, Hc);
+  const g = c.createLinearGradient(0, 0, Wc, Hc); g.addColorStop(0, '#0b0f18'); g.addColorStop(1, '#1b2a4a'); c.fillStyle = g; c.fillRect(0, 0, Wc, Hc);
   const rg = c.createRadialGradient(Wc * 0.92, 40, 10, Wc * 0.92, 40, 620); rg.addColorStop(0, 'rgba(255,148,71,.30)'); rg.addColorStop(1, 'rgba(255,148,71,0)'); c.fillStyle = rg; c.fillRect(0, 0, Wc, Hc);
   c.strokeStyle = 'rgba(255,255,255,.035)'; c.lineWidth = 1; for (let x = 0; x < Wc; x += 72){ c.beginPath(); c.moveTo(x + .5, 0); c.lineTo(x + .5, Hc); c.stroke(); }
   const P = 80;
   // brand
-  c.fillStyle = '#5d72ff'; rr(P, 70, 40, 40, 11); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3.4; c.beginPath(); c.arc(P + 20, 90, 10.8, 0, Math.PI * 2); c.stroke();
-  c.strokeStyle = '#ff9447'; c.lineWidth = 3.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(P + 20, 90); c.lineTo(P + 27, 83); c.stroke(); c.lineCap = 'butt'; c.fillStyle = '#fff'; c.beginPath(); c.arc(P + 20, 90, 2.8, 0, Math.PI * 2); c.fill(); c.lineWidth = 1;
-  c.fillStyle = '#c3cbff'; c.font = `700 22px ${SANS}`; c.textBaseline = 'middle'; c.fillText('HABIT VAULT  ·  PROGRESS', P + 56, 90);
+  c.fillStyle = '#f76707'; rr(P, 70, 40, 40, 11); c.fill(); c.strokeStyle = '#121826'; c.lineWidth = 3.4; c.beginPath(); c.arc(P + 20, 90, 10.8, 0, Math.PI * 2); c.stroke();
+  c.strokeStyle = '#5b9dff'; c.lineWidth = 3.8; c.lineCap = 'round'; c.beginPath(); c.moveTo(P + 20, 90); c.lineTo(P + 27, 83); c.stroke(); c.lineCap = 'butt'; c.fillStyle = '#121826'; c.beginPath(); c.arc(P + 20, 90, 2.8, 0, Math.PI * 2); c.fill(); c.lineWidth = 1;
+  c.fillStyle = '#ffbf8a'; c.font = `700 22px ${SANS}`; c.textBaseline = 'middle'; c.fillText('HABIT VAULT  ·  PROGRESS', P + 56, 90);
   // title
   c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.font = `600 78px ${SERIF}`;
   c.fillText(fit(d.name ? `${d.name}’s progress` : 'My progress', Wc - 2 * P), P, 225);
@@ -2261,7 +2428,7 @@ function drawReport(){
   // ring
   const cx = P + 120, cy = 450, R0 = 110;
   c.lineWidth = 26; c.strokeStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(cx, cy, R0, 0, Math.PI * 2); c.stroke();
-  if (d.pct){ c.strokeStyle = '#ff9447'; c.lineCap = 'round'; c.beginPath(); c.arc(cx, cy, R0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.pct / 100); c.stroke(); c.lineCap = 'butt'; }
+  if (d.pct){ c.strokeStyle = '#ff7a1a'; c.lineCap = 'round'; c.beginPath(); c.arc(cx, cy, R0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * d.pct / 100); c.stroke(); c.lineCap = 'butt'; }
   c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `700 64px ${MONO}`; c.fillText(`${d.pct}%`, cx, cy + 14); c.font = `600 16px ${SANS}`; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('OF WHAT WAS DUE', cx, cy + 48); c.lineWidth = 1;
   c.textAlign = 'left';
   const stat = (x, y, v, l) => { c.fillStyle = '#fff'; c.font = `700 54px ${MONO}`; c.fillText(v, x, y); c.fillStyle = 'rgba(255,255,255,.66)'; c.font = `600 21px ${SANS}`; c.fillText(l.toUpperCase(), x, y + 36); };
@@ -2274,7 +2441,7 @@ function drawReport(){
   c.fillStyle = 'rgba(255,255,255,.55)'; c.font = `700 20px ${SANS}`; c.fillText('HABITS', P, y - 22);
   c.strokeStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.moveTo(P, y - 8); c.lineTo(Wc - P, y - 8); c.stroke();
   for (const r of d.rows){
-    const frac = Math.min(1, r.act / r.target), col = frac >= 1 ? '#8fa0ff' : frac >= 0.5 ? '#c3cbff' : '#ffb27a';
+    const frac = Math.min(1, r.act / r.target), col = frac >= 1 ? '#ff7a1a' : frac >= 0.5 ? '#ffb070' : '#7fa8e8';
     c.fillStyle = '#fff'; c.font = `600 30px ${SANS}`; c.fillText(fit(r.name, 560), P, y + 36);
     c.textAlign = 'right'; c.fillStyle = '#fff'; c.font = `700 30px ${MONO}`; c.fillText(`${r.act}/${r.target}`, Wc - P, y + 36);
     c.font = `500 19px ${SANS}`; c.fillStyle = 'rgba(255,255,255,.6)'; c.fillText([r.goal, r.streak].filter(Boolean).join('  ·  '), Wc - P - 150, y + 34); c.textAlign = 'left';
@@ -2332,6 +2499,7 @@ function reportChange(el){
 /* ================= actions ================= */
 async function lock(){
   await flush();
+  if (S && S.cloud && (pushTimer || pushing || syncMeta(S.profile).dirty)) await Promise.race([cloudPush(), new Promise(r => setTimeout(r, 6000))]);
   const ph = S && D().habits.find(x => x.id === UI.pb); if (ph && UI.pbEdit) cleanCustom(ph);
   S = null; revokePhotos(); resetUI();
   lockScreen();
@@ -2363,6 +2531,7 @@ document.addEventListener('click', async e => {
   switch (a){
     case 'view': UI.view = b.dataset.v; UI.exportText = ''; renderApp(); break;
     case 'lock': lock(); break;
+    case 'sync-now': if (S.cloud){ await cloudPush(); await cloudPull(false); setSync(syncState); renderView(); } else if (cloudOn()){ syncState = 'idle'; await cloudAdopt(); renderApp(); } break;
     case 'check': toggleCheck(b.dataset.h, b.dataset.k); { const focusSel = `[data-act="check"][data-h="${b.dataset.h}"][data-k="${b.dataset.k}"]`; changed(); $(focusSel)?.focus(); } break;
     case 'month': { const d = +b.dataset.d; if (!d){ const t = new Date(); UI.y = t.getFullYear(); UI.m = t.getMonth(); } else { const t = new Date(UI.y, UI.m + d, 1); UI.y = t.getFullYear(); UI.m = t.getMonth(); } renderView(); break; }
     case 'wk': { const d = +b.dataset.d; UI.week = d ? addDays(UI.week, 7 * d) : startOfWeek(new Date()); renderView(); break; }
@@ -2398,6 +2567,8 @@ document.addEventListener('click', async e => {
     }
     case 'erase': {
       if ($('#erase-conf').value.trim() !== 'ERASE'){ $('#erase-msg').textContent = 'Type ERASE in capitals to confirm.'; return; }
+      if (S.cloud && $('#erase-cloud')?.checked){ try { await rpc('hv_delete', { p_id: S.profile, p_token: S.token }); } catch { $('#erase-msg').textContent = 'Can\u2019t reach the sync server, so nothing was erased. Try again online, or untick the online copy.'; return; } }
+      clearTimeout(pushTimer); pushTimer = null; store.del(SYNC_KEY(S.profile));
       const id = S.profile, rn = store.get(REMEMBER_KEY); clearTimeout(saveTimer); saveTimer = null; S = null; revokePhotos(); store.del(vaultKey(id)); store.del(throttleKey(id)); await photoClear(id).catch(() => {}); removeProfile(id);
       if (rn && await userId(rn) === id) store.del(REMEMBER_KEY);
       resetUI(); lockScreen(); break;
@@ -2415,11 +2586,17 @@ document.addEventListener('submit', async e => {
     if (p1 !== p2) return msg.textContent = 'The two passcodes don\'t match.';
     const id = await userId(name);
     if (store.get(vaultKey(id))) return msg.textContent = 'That name already has a vault on this device. Log in instead, or pick another name.';
+    if (cloudOn()){
+      btn.disabled = true; btn.textContent = 'Checking the name…';
+      let taken; try { taken = await rpc('hv_exists', { p_id: id }); } catch { btn.disabled = false; btn.textContent = 'Create my vault'; return msg.textContent = 'Can\u2019t reach the sync server to check that name. Check your internet connection and try again.'; }
+      if (taken){ btn.disabled = false; btn.textContent = 'Create my vault'; return msg.textContent = 'That name is already taken. Add a letter or number to make it yours.'; }
+    }
     btn.disabled = true; btn.textContent = 'Encrypting…';
+    const tok = cloudOn() ? await authToken(p1, id) : null;
     const data = normalize({ habits: $('#sample').checked ? SAMPLE_HABITS.map(([n, freq, target]) => ({ id: uid(), name: n, freq, target })) : [], settings: { name, username: name } });
-    PROFILE = id; S = await newSession(p1, data); S.profile = id; await persist();
+    PROFILE = id; S = await newSession(p1, data); S.profile = id; S.token = tok; S.cloud = false; await persist();
     if ($('#remember').checked) store.set(REMEMBER_KEY, name);
-    resetUI(); renderApp(); return;
+    resetUI(); renderApp(); if (cloudOn()) cloudAdopt(); return;
   }
   if (f.id === 'loginForm'){
     const msg = $('#lockMsg'), btn = $('#loginBtn'), name = $('#lname').value.trim().slice(0, 30), pass = $('#pass').value;
@@ -2428,24 +2605,53 @@ document.addEventListener('submit', async e => {
     const wait = () => Math.ceil((throttle().until - Date.now()) / 1000);
     if (wait() > 0) return msg.textContent = `Too many wrong attempts. Try again in ${wait()}s.`;
     btn.disabled = true; btn.textContent = 'Unlocking…';
-    let rec = null; try { rec = JSON.parse(store.get(vaultKey(id))); } catch {}
-    let sess = null;
-    try {
-      if (validRecord(rec)) sess = await unseal(rec, pass);
-      else {
-        // First login after the update: find this person's older vault by name, then by passcode.
-        const L = legacyVaults(), byName = L.filter(x => x.name.trim().toLowerCase() === name.toLowerCase()), order = [...byName, ...L.filter(x => !byName.includes(x))];
-        for (const x of order){ try { const r = JSON.parse(store.get(vaultKey(x.id))); if (validRecord(r)){ sess = await unseal(r, pass); await migrateLegacy(x.id, id); break; } } catch {} }
-      }
-    } catch {}
+    let local = null; try { local = JSON.parse(store.get(vaultKey(id))); } catch {}
+    let sess = null, token = null, remote = null, cloudErr = null;
+    if (cloudOn()){
+      token = await authToken(pass, id);
+      try { remote = await rpc('hv_get', { p_id: id, p_token: token }); } catch (e){ cloudErr = e.code; }
+    }
+    if (remote){
+      // Keep this device's copy only if it holds changes that never reached the cloud and nothing newer arrived since.
+      const m = syncMeta(id), keepLocal = validRecord(local) && m.dirty && +remote.rev === m.rev;
+      try { sess = await unseal(keepLocal ? local : JSON.parse(remote.data), pass); } catch {}
+      if (sess && !keepLocal){ store.set(vaultKey(id), remote.data); patchSyncMeta(id, { rev: +remote.rev, dirty: false }); }
+    }
+    if (!sess){
+      try {
+        if (validRecord(local)) sess = await unseal(local, pass);
+        else {
+          // First login after the update: find this person's older vault by name, then by passcode.
+          const L = legacyVaults(), byName = L.filter(x => x.name.trim().toLowerCase() === name.toLowerCase()), order = [...byName, ...L.filter(x => !byName.includes(x))];
+          for (const x of order){ try { const r = JSON.parse(store.get(vaultKey(x.id))); if (validRecord(r)){ sess = await unseal(r, pass); await migrateLegacy(x.id, id); break; } } catch {} }
+        }
+      } catch {}
+    }
+    if (sess && cloudOn() && !remote && cloudErr === 'auth' && syncMeta(id).rev > 0){
+      // This device holds an older copy that the old passcode still opens, but the online vault has a new passcode.
+      sess = null; btn.disabled = false; btn.textContent = 'Log in';
+      msg.textContent = 'This vault\u2019s passcode was changed on another device. Log in with the new passcode.'; $('#pass').select(); return;
+    }
     if (!sess){
       const t2 = failAttempt(); btn.disabled = false; btn.textContent = 'Log in';
-      msg.textContent = t2.until > Date.now() ? `Too many wrong attempts. Try again in ${wait()}s.` : `That name and passcode don\u2019t match a vault on this device.${t2.n >= 3 ? ` ${Math.max(0, 5 - t2.n)} more tries before a pause.` : ''}`;
+      msg.textContent = t2.until > Date.now() ? `Too many wrong attempts. Try again in ${wait()}s.`
+        : cloudErr === 'network' && !validRecord(local) ? 'Can\u2019t reach the sync server, and this vault isn\u2019t saved on this device yet. Check your internet connection and try again.'
+        : cloudErr === 'server' && !validRecord(local) ? 'The sync server isn\u2019t responding right now. Please try again in a minute.'
+        : `That name and passcode don\u2019t match a vault.${t2.n >= 3 ? ` ${Math.max(0, 5 - t2.n)} more tries before a pause.` : ''}`;
       $('#pass').select(); return;
     }
-    S = sess; S.profile = id; S.data.settings.username = name; if (!S.data.settings.name) S.data.settings.name = name;
+    S = sess; S.profile = id; S.token = token;
+    S.cloud = cloudOn() && (!!remote || cloudErr === 'network' || cloudErr === 'server');
+    const renamed = S.data.settings.username !== name;
+    S.data.settings.username = name; if (!S.data.settings.name) S.data.settings.name = name;
     if ($('#remember').checked) store.set(REMEMBER_KEY, name); else store.del(REMEMBER_KEY);
-    clearThrottle(); lastActivity = Date.now(); resetUI(); renderApp(); scheduleSave(); return;
+    clearThrottle(); lastActivity = Date.now(); syncState = 'idle'; resetUI(); renderApp();
+    if (cloudOn() && !remote && cloudErr === 'auth'){
+      if (syncMeta(id).rev > 0) setSync('rekeyed'); // was online before, the online copy now has another passcode
+      else cloudAdopt();                            // only on this device so far: put it online
+    } else if (S.cloud){ if (syncMeta(id).dirty) cloudPush(); else setSync(remote ? 'ok' : cloudErr === 'network' ? 'offline' : 'server'); }
+    if (renamed) scheduleSave();
+    return;
   }
   if (!S) return;
   const kind = f.dataset.form;
@@ -2462,12 +2668,26 @@ document.addEventListener('submit', async e => {
     if (n1.length < MIN_PASS) return say(`Use at least ${MIN_PASS} characters.`, 'err');
     if (n1 !== n2) return say('The new passcodes don\'t match.', 'err');
     say('Checking…');
-    await flush();
+    await flush(); if (pushing) await pushing.catch(() => {});
     try { await unseal(JSON.parse(store.get(vaultKey(S.profile))), o); } catch { return say('Current passcode is wrong.', 'err'); }
-    const ns = await newSession(n1, S.data); ns.profile = S.profile;
-    try { await photoReencrypt(S.profile, S.key, ns.key); } catch { return say('Couldn\'t re-encrypt your photos, so the passcode wasn\'t changed.', 'err'); }
-    S = ns; await persist(); UI.exportText = '';
-    f.reset(); say('Passcode changed. Make a new backup: old backups still open with the old passcode.', 'ok');
+    const id = S.profile, wasCloud = !!S.cloud;
+    try {
+      if (wasCloud) await cloudFetchAllPhotos(id, S.token);
+      const ns = await newSession(n1, S.data), all = await photoAllRaw(id), re = {};
+      for (const [pid, v] of Object.entries(all)) re[pid] = await phEnc(ns.key, pid, await phDec(S.key, pid, v));
+      const raw = JSON.stringify(await seal(ns)), newTok = cloudOn() ? await authToken(n1, id) : null;
+      let rev = syncMeta(id).rev;
+      if (wasCloud) rev = +(await rpc('hv_rekey', { p_id: id, p_token: S.token, p_new_token: newTok, p_data: raw }));
+      for (const [pid, v] of Object.entries(re)) await phStore.put(`${id}:${pid}`, v);
+      store.set(vaultKey(id), raw);
+      ns.profile = id; ns.token = newTok; ns.cloud = wasCloud; S = ns;
+      patchSyncMeta(id, { rev, dirty: false, pp: wasCloud ? Object.keys(re) : [], pd: [] });
+      revokePhotos(); if (wasCloud) cloudPush();
+    } catch (e){
+      return say(e && e.code === 'network' ? 'Can\u2019t reach the sync server, so the passcode wasn\u2019t changed. Try again when you\u2019re online.' : 'Something went wrong, so the passcode wasn\u2019t changed. Nothing was lost.', 'err');
+    }
+    UI.exportText = '';
+    f.reset(); say(`Passcode changed${S.cloud ? ' on every device' : ''}. Make a new backup: old backups still open with the old passcode.`, 'ok');
   }
 });
 

@@ -4,7 +4,7 @@
 
 **[Open Habit Vault →](https://manishsubba30.github.io/habit-vault/)**
 
-Habit Vault is a free, private habit tracker that runs entirely in your browser. Everything you enter is encrypted on your device with a passcode only you know. There's no account, no server and no ads.
+Habit Vault is a free, private habit tracker. Create a vault with a name and passcode, then log in from any phone or browser. Everything is encrypted on your device before it syncs, so the server only ever holds scrambled data. No ads, no tracking.
 
 ## What it does
 
@@ -14,6 +14,7 @@ Habit Vault is a free, private habit tracker that runs entirely in your browser.
 - **Money tracker**: income, a needs/wants/savings split, daily expenses and spending charts.
 - **Gym log**: sets, weights and reps, personal records, strength charts, body weight and encrypted progress photos with a before/after view.
 - **Share progress**: make an image of the habits you choose to send to a friend.
+- **Log in anywhere**: your encrypted vault syncs, so the same name and passcode open it on any phone or browser.
 - **Several people, one device**: each person logs in with their own name and passcode. Nobody's name is shown on the lock screen.
 - **Works on phones**: open it in your phone's browser and choose "Add to Home Screen".
 
@@ -23,15 +24,18 @@ Habit Vault is a free, private habit tracker that runs entirely in your browser.
 |---|---|
 | Encryption | AES-256-GCM with a fresh random IV on every save; photos encrypted one by one |
 | Key | PBKDF2-SHA256, 600,000 iterations, random 128-bit salt, from your passcode |
-| Storage | Your browser only (localStorage, photos in IndexedDB). Only encrypted data is written |
-| Network | None. A Content-Security-Policy blocks all network requests |
+| Storage | Your browser (localStorage, photos in IndexedDB) plus an encrypted copy in a Supabase database for sync |
+| Sync | Only ciphertext is uploaded. Access needs a token derived from your passcode on your device (PBKDF2, separate salt); the database stores only its SHA-256 hash. Your passcode and encryption key never leave your device |
+| Network | Only the sync database. A Content-Security-Policy blocks every other network request |
 | Login | Vaults are found by a SHA-256 hash of your name, so the lock screen lists nobody |
 
-Your passcode can't be recovered. Make an encrypted backup from Settings now and then; it's safe to keep in cloud storage. Each device keeps its own vault, so use backup and restore to move between phone and computer.
+Your passcode can't be recovered, by you or anyone else. Make an encrypted backup from Settings now and then; it's safe to keep in cloud storage.
 
-## Run it yourself
+## Run your own copy
 
-It's a single file with no build step. Download `index.html` and open it in any modern browser, or host it anywhere static.
+It's a single file. Fork the repo and enable GitHub Pages.
+
+To have your own sync server, create a free Supabase project, run `supabase-setup.sql` in its SQL Editor, and put your project URL and publishable key in the `CLOUD` line of `index.html` (and in the `connect-src` part of its Content-Security-Policy). Leave `CLOUD` empty and the app keeps everything on the device instead.
 
 ## Licence
 
