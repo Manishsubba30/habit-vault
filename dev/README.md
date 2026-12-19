@@ -6,6 +6,7 @@
 
 - The storage keys (`habitvault.vault.v1…`, `habitvault.sync.v1…`), the name hash in `userId()`, the sync-token salt in `authToken()`, the encryption `AAD` strings, and the PBKDF2 settings.
 - The signatures of the `hv_*` functions in `supabase-setup.sql`. Add new functions instead, and keep the old ones.
+- After adding functions to `supabase-setup.sql`, run the whole file again in the Supabase SQL Editor *before* merging the app change. It is safe to rerun.
 
 ## Data changes
 
@@ -31,6 +32,7 @@ sudo -u postgres psql -c "alter user postgres password 'pw'"
 sudo -u postgres psql -d hvtest -f dev/tests/db-pre.sql
 sudo -u postgres psql -d hvtest -f supabase-setup.sql
 sudo -u postgres psql -d hvtest -f dev/tests/db-rules.sql   # checks the access rules by hand
+sudo -u postgres psql -d hvtest -f dev/tests/db-social.sql  # same for the Friends functions
 
 # 2. Local stand-in for the Supabase API on port 54321
 cd dev/tests && npm install && npx playwright install chromium
@@ -43,7 +45,7 @@ python3 dev/variant.py dev/tests/site/local.html
 python3 -m http.server 8088 --bind 127.0.0.1 --directory dev/tests/site &
 
 # 4. Run
-cd dev/tests && node e2e.js && node compat.js && node quickadd.js
+cd dev/tests && node e2e.js && node compat.js && node quickadd.js && node social.js
 ```
 
-`e2e.js` covers creating a vault, logging in on another device, photo sync, edits from two devices, simultaneous edits, a taken name, a wrong passcode, a passcode change reaching every device, moving an older device-only vault online, a server outage and recovery, and erasing the online copy. `quickadd.js` checks the quick-add parser and the Trackers tab. `compat.js` checks that data written by a newer version survives an older version saving. Both should end with `errors []`.
+`e2e.js` covers creating a vault, logging in on another device, photo sync, edits from two devices, simultaneous edits, a taken name, a wrong passcode, a passcode change reaching every device, moving an older device-only vault online, a server outage and recovery, and erasing the online copy. `quickadd.js` checks the quick-add parser and the Trackers tab. `social.js` checks custom gym exercises and the Friends tab with three people: friend codes, the leaderboard, cheers, a group challenge joined by link, what the server can see, a new code, and turning Friends off. `compat.js` checks that data written by a newer version survives an older version saving. Both should end with `errors []`.

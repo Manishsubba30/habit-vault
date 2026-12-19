@@ -7,6 +7,10 @@ const SIG = {
   hv_exists: ['p_id'], hv_get: ['p_id', 'p_token'], hv_put: ['p_id', 'p_token', 'p_data', 'p_base'], hv_rekey: ['p_id', 'p_token', 'p_new_token', 'p_data'],
   hv_delete: ['p_id', 'p_token'], hv_photo_put: ['p_id', 'p_token', 'p_photo', 'p_data'], hv_photo_get: ['p_id', 'p_token', 'p_photo'],
   hv_photo_list: ['p_id', 'p_token'], hv_photo_del: ['p_id', 'p_token', 'p_photo'],
+  hv_social_put: ['p_id', 'p_token', 'p_name', 'p_card', 'p_progress'], hv_social_get: ['p_id', 'p_token'], hv_friend_add: ['p_id', 'p_token', 'p_code'],
+  hv_friend_del: ['p_id', 'p_token', 'p_pid'], hv_code_new: ['p_id', 'p_token'], hv_cheer: ['p_id', 'p_token', 'p_to', 'p_emoji'],
+  hv_challenge_new: ['p_id', 'p_token', 'p_title', 'p_target', 'p_starts', 'p_ends'], hv_challenge_join: ['p_id', 'p_token', 'p_code'],
+  hv_challenge_leave: ['p_id', 'p_token', 'p_cid'], hv_social_off: ['p_id', 'p_token'],
 };
 let calls = 0;
 http.createServer(async (req, res) => {
